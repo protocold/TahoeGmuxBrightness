@@ -39,6 +39,8 @@ for what restoring the *native* slider/keys would take.
 - `docs/debugging-saga.md` — how four "system freezes" turned out to be one
   null-pointer dereference, with the panic evidence
 - `docs/native-integration.md` — what native slider/F-keys integration requires
+- `docs/key-remapping.md` — validated interim: wiring F1/F2 through
+  Karabiner-Elements with perceptual stepping
 
 ## Building
 
@@ -93,6 +95,12 @@ additively.
   Linux's apple-gmux driver and the chipsec-based projects do.
 - This does not restore the system brightness slider or the keyboard keys by
   itself — it is the hardware layer those would need. See the docs.
+
+## Keyboard keys
+
+F1/F2 can drive the CLI today via Karabiner-Elements — see
+[docs/key-remapping.md](docs/key-remapping.md). This is the interim until the
+native chain is restored; it is validated working on the target machine.
 
 ## License
 
