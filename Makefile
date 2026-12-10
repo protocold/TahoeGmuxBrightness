@@ -12,7 +12,7 @@ CXXFLAGS := -arch x86_64 -mmacosx-version-min=13.0 -isysroot $(SDK) \
 	-Wno-deprecated-declarations
 
 .PHONY: all clean
-all: $(KEXT)
+all: $(KEXT) gmuxbl
 
 $(BUILD)/obj/$(NAME).o: $(NAME).cpp Makefile
 	@mkdir -p $(@D)
@@ -28,3 +28,6 @@ $(KEXT): $(BINARY) Info.plist
 
 clean:
 	rm -rf $(BUILD)
+
+gmuxbl: gmuxbl.c
+	xcrun --sdk macosx clang -arch x86_64 -isysroot $(SDK) -framework IOKit -framework CoreFoundation -O2 gmuxbl.c -o $(BUILD)/gmuxbl
