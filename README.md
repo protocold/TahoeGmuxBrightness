@@ -1,4 +1,4 @@
-# GmuxBrightness
+# TahoeGmuxBrightness
 
 Direct gmux backlight control for pre-retina dual-GPU MacBook Pros
 (MacBookPro8,x and kin) running modern macOS via OpenCore Legacy Patcher —
