@@ -1,8 +1,7 @@
-# What native integration would take
+# Native-feel integration through MonitorControl
 
-This project deliberately fixes only the hardware layer. The system brightness
-slider, the on-screen bezel, and the F1/F2 keys remain non-functional because
-they belong to a separate, independently broken chain:
+This project fixes the hardware layer. macOS Tahoe's own brightness chain is
+still broken on these machines:
 
 ```
 F1 key / slider
@@ -22,32 +21,73 @@ Measured facts on macOS 26.7.2 / MacBookPro8,2 (OCLP non-Metal patches):
   the write is never driven to the gmux — a Tahoe regression; the same kexts
   worked on Sequoia
 
-## Plausible paths, honestly assessed
+Rather than repair that private-framework chain, the validated integration
+replaces the user-visible parts with MonitorControl and uses this project's
+`GmuxBrightness` user client as the backend. It is not restoration of the
+system Control Center slider, but it provides the parts users actually
+interact with: a menu-bar brightness slider, brightness-key handling, smooth
+transitions, and MonitorControl's OSD code path.
 
-1. **OpenCore device-properties injection.** macOS decides whether a display
-   is brightness-capable partly from registry properties. Injecting the right
-   properties onto the display/IOAccelerator nodes via OpenCore's
-   DeviceProperties might re-enable the user-space chain's recognition. Cheap
-   to try, no code signing or approval cycles, but which properties Tahoe
-   actually consults is undocumented — research needed.
-2. **Reverse and patch the Tahoe chain.** Identify what corebrightnessd/
-   DisplayServices require, and either satisfy or patch it. Open-ended reverse
-   engineering of private frameworks, reset by every OS update.
-3. **Upstream OCLP fix.** The proper home: OCLP's non-Metal patchset already
-   owns restoring these graphics stacks. A documented bug report with the
-   evidence gathered here (hardware path proven working, Tahoe never drives
-   the gmux) gives their maintainers everything needed. This is the only
-   outcome that fixes it for everyone, permanently.
-4. **The pragmatic interim** (explicitly not "native", documented for
-   completeness): remapping tools can bind F1/F2 to `gmuxbl` invocations, and
-   a menu-bar app can host a slider. The kambala-decapitator/GmuxBrightness
-   project — which attacks the same problem on the same machines via the
-   chipsec kext — ships exactly this, and their choice is itself evidence of
-   how deep the native chain is buried.
+## Validated implementation
 
-## Key-capture note
+The implementation is an adapted MonitorControl tree based on the
+Ausdauersportler MonitorControl fork. The fork's external backlight-controller
+seam was replaced with a direct gmux backend:
 
-Even with perfect keys integration, note that on modern macOS the F1/F2 events
-are consumed by the system UI layer before applications see them; restoring
-native behavior therefore depends on the corebrightnessd chain working, not
-merely on key event generation.
+- `GmuxBacklight.swift` opens the `GmuxBrightness` IOKit user client directly.
+  It uses selector 0 to read current and maximum brightness and selector 1 to
+  write a raw brightness value. It does not shell out to `gmuxbl`, so smooth
+  brightness changes do not spawn a process per step.
+- `AppleDisplay.swift` sends internal-panel reads and writes through gmux
+  first, retaining `DisplayServices` only as a fallback.
+- `MediaKeyTapManager.swift` retains brightness-key capture when gmux is
+  present instead of treating a built-in-only machine as unsupported.
+- The backend converts the linear-light gmux range through a perceptual cubic
+  mapping, applies a nonzero minimum raw output, and debounces persistence to
+  `/usr/local/hd3000/brightness-level` for the boot-time restore daemon.
+- External changes made with `gmuxbl` are reflected in the MonitorControl
+  slider because reads prefer live gmux state.
+
+Validated on the target machine:
+
+- menu-bar slider controls the real panel brightness
+- F1/F2 control the real panel brightness after Accessibility approval
+- opening MonitorControl Settings does not crash
+- externally changing brightness with `gmuxbl` moves the MonitorControl slider
+- brightness persists across reboot through the LaunchDaemon in `install/`
+
+Karabiner-Elements is not required and should not be used for brightness keys
+with this integration.
+
+## Build notes
+
+The validated target had only Xcode Command Line Tools, not full Xcode. The
+integration was therefore built with Swift Package Manager and packaged into
+an unmodified upstream MonitorControl application bundle used as a resource
+donor. This is needed because `ibtool` and `actool` are unavailable without
+full Xcode.
+
+Important packaging details:
+
+- remove Sparkle feed keys from the packaged application so it cannot update
+  itself back to an incompatible upstream build
+- vendor or otherwise correctly package the `Settings` and
+  `KeyboardShortcuts` SwiftPM resource bundles
+- do not rely on SwiftPM's generated `Bundle.module` accessor in those two
+  libraries when resources are copied into a donor app; resolve the bundles
+  explicitly and fail gracefully
+- ad-hoc signing works, but every rebuild changes the cdhash and invalidates
+  the previous Accessibility grant; use a stable signing identity if repeated
+  rebuilds are expected
+
+## Remaining limitations
+
+- This does not restore Apple's Control Center brightness slider or the
+  system-owned brightness HUD; those still depend on the broken
+  corebrightnessd/DisplayServices chain.
+- MonitorControl requires Accessibility approval for media-key capture.
+- The private OSD framework links and the OSD code path does not crash on
+  Tahoe, but visual bezel rendering still needs explicit confirmation on each
+  OS build.
+- The proper permanent fix for everyone remains an upstream OCLP change that
+  makes Tahoe drive the gmux through the native chain again.

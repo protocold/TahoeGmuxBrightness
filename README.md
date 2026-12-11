@@ -14,9 +14,9 @@ keys do nothing, no slider.
 
 This project bypasses the broken chain: a small kernel extension talks to the
 gmux directly over its documented indexed I/O-port interface, and a tiny CLI
-reads and writes brightness. It works today. It is also deliberately a
-hardware-level fix only — see [docs/native-integration.md](docs/native-integration.md)
-for what restoring the *native* slider/keys would take.
+reads and writes brightness. On top of that hardware layer, a validated
+MonitorControl integration provides a native-feel menu-bar slider and F1/F2
+handling — see [docs/native-integration.md](docs/native-integration.md).
 
 ## Status
 
@@ -38,9 +38,10 @@ for what restoring the *native* slider/keys would take.
 - `docs/gmux-protocol.md` — the hardware interface, as implemented
 - `docs/debugging-saga.md` — how four "system freezes" turned out to be one
   null-pointer dereference, with the panic evidence
-- `docs/native-integration.md` — what native slider/F-keys integration requires
-- `docs/key-remapping.md` — validated interim: wiring F1/F2 through
-  Karabiner-Elements with perceptual stepping
+- `docs/native-integration.md` — architecture and validation of the
+  MonitorControl gmux integration
+- `docs/monitorcontrol-integration.md` — implementation, permissions,
+  persistence, and packaging notes for the MonitorControl UI
 
 ## Building
 
@@ -76,7 +77,7 @@ sudo launchctl bootstrap system /Library/LaunchDaemons/org.hd3000metal.gmuxbrigh
 
 ```sh
 gmuxbl            # print current / max brightness
-sudo gmuxbl N     # set brightness to N (0 .. max)
+gmuxbl N          # set brightness to N (0 .. max); no root needed
 ```
 
 **The scale is linear in light output, but human perception is not.**
@@ -93,14 +94,16 @@ additively.
 - The kext coexists with AppleMuxControl — it never touches hardware at load,
   and all accesses are single dword-indexed port operations, matching what
   Linux's apple-gmux driver and the chipsec-based projects do.
-- This does not restore the system brightness slider or the keyboard keys by
-  itself — it is the hardware layer those would need. See the docs.
+- This does not restore Apple's system Control Center brightness slider. The
+  validated MonitorControl integration provides a native-feel menu-bar slider
+  and brightness-key handling by driving this project's user client directly.
 
-## Keyboard keys
+## Native-feel UI
 
-F1/F2 can drive the CLI today via Karabiner-Elements — see
-[docs/key-remapping.md](docs/key-remapping.md). This is the interim until the
-native chain is restored; it is validated working on the target machine.
+The validated UI path is the MonitorControl gmux integration documented in
+[docs/monitorcontrol-integration.md](docs/monitorcontrol-integration.md).
+Karabiner-Elements is no longer needed for brightness keys; the old
+`gmuxbl-step` key-remapping workaround is obsolete.
 
 ## License
 
