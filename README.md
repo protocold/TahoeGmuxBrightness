@@ -101,7 +101,9 @@ additively.
 ## Native-feel UI
 
 The validated UI path is the MonitorControl gmux integration documented in
-[docs/monitorcontrol-integration.md](docs/monitorcontrol-integration.md).
+[docs/monitorcontrol-integration.md](docs/monitorcontrol-integration.md); complete
+source and build instructions are at
+<https://github.com/protocold/MonitorControl-gmux>.
 Karabiner-Elements is no longer needed for brightness keys; the old
 `gmuxbl-step` key-remapping workaround is obsolete.
 

@@ -30,9 +30,11 @@ transitions, and MonitorControl's OSD code path.
 
 ## Validated implementation
 
-The implementation is an adapted MonitorControl tree based on the
-Ausdauersportler MonitorControl fork. The fork's external backlight-controller
-seam was replaced with a direct gmux backend:
+The implementation is available at
+<https://github.com/protocold/MonitorControl-gmux>. It is an adapted
+MonitorControl tree based on the Ausdauersportler MonitorControl fork. The
+fork's external backlight-controller seam was replaced with a direct gmux
+backend:
 
 - `GmuxBacklight.swift` opens the `GmuxBrightness` IOKit user client directly.
   It uses selector 0 to read current and maximum brightness and selector 1 to

@@ -1,8 +1,9 @@
 # MonitorControl gmux integration
 
 The validated native-feel UI is an adapted MonitorControl application using
-`GmuxBrightness` directly. It replaces both pieces of the former interim
-workaround: no Karabiner rule is needed, and brightness keys no longer shell
+`GmuxBrightness` directly. Complete source and build instructions are at
+<https://github.com/protocold/MonitorControl-gmux>. It replaces both pieces
+of the former interim workaround: no Karabiner rule is needed, and brightness keys no longer shell
 out to a helper script.
 
 ## User-visible behavior
